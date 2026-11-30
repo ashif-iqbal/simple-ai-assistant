@@ -1,8 +1,30 @@
+import os
+import json
+
 from dotenv import load_dotenv
 from datetime import datetime
-import os
 import requests
+
+
+from utilities.utils import log
 load_dotenv()
+
+def run_tool(tool_call):
+    func_name = tool_call.function.name
+    func_args = {}
+    # handling errors while tool calling
+    try:
+        func_args = json.loads(tool_call.function.arguments or "{}")
+        log(f"  ->{func_name} : {func_args}")
+        fn = FUNCTION_NAME_TO_FUNCTION_MAP.get(func_name)
+        result = fn(**func_args)
+    except Exception as e:
+        result = f"Error while running {func_name} : {e}"
+    log(f"      ->{result}")
+    return result
+
+
+
 def get_current_time():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -12,6 +34,7 @@ def get_city_weather(city):
     url = os.getenv("URL")
     url = url + city + "?format=3"
     response = requests.get(url, timeout=10)
+    response.raise_for_status() # This will raise HTTP error if something goes wrong with the request
     return response.text
 
 TOOLS = [
@@ -38,7 +61,8 @@ TOOLS = [
                         "type" : "string",
                         "description" : "The city to get the weather for"
                     }
-                }
+                },
+                "required" : ["city"]
             }
         }
     }
