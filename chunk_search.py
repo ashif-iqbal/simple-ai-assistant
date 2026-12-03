@@ -56,25 +56,6 @@ def add_embedding(chunks):
         vector = get_embedding(text)
         chunk["vector"] = vector
     return chunks
-    
-def search(user_query, chunks, top_k = 3):
-
-    results = []
-    A = get_embedding(user_query)
-    for chunk in chunks:
-        B = chunk["vector"]
-        val = cosine_similarity(A,B)
-        results.append(
-            {
-                "score" : float(val),
-                "source": chunk["source"],
-                "chunk_id" : chunk["chunk_id"],
-                "text": chunk["text"],
-                "size": len(chunk["text"])
-            }
-        )
-    results.sort(key = lambda rec : rec["score"], reverse=True)
-    return results[:top_k]
 
 def chunk_document(document):
     chunks = []
@@ -147,20 +128,23 @@ def load_or_create_chunks():
 
     return chunks
 
+def search(user_query, top_k = 3):
+    chunks = load_or_create_chunks()
+    results = []
+    A = get_embedding(user_query)
+    for chunk in chunks:
+        B = chunk["vector"]
+        val = cosine_similarity(A,B)
+        results.append(
+            {
+                "score" : float(val),
+                "source": chunk["source"],
+                "chunk_id" : chunk["chunk_id"],
+                "text": chunk["text"],
+                "size": len(chunk["text"])
+            }
+        )
+    results.sort(key = lambda rec : rec["score"], reverse=True)
+    return results[:top_k]
 
 
-def test(user_query, chunks, top_k=3):
-    print(f"\nUser Query: {user_query}\n")
-
-    results = search(user_query, chunks, top_k)
-
-    for r in results:
-        print(f" {r['score']:.2f} - {r['source']} - {r['text']} characters)")
-
-
-
-chunks = load_or_create_chunks()
-
-user_query = "how much earned leaves does a employee get?"
-test(user_query, chunks, 2)
-    

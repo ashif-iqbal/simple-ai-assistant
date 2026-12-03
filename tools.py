@@ -6,6 +6,8 @@ from datetime import datetime
 import requests
 
 
+from chunk_search import search
+
 from utilities.utils import log
 load_dotenv()
 
@@ -37,6 +39,16 @@ def get_city_weather(city):
     response.raise_for_status() # This will raise HTTP error if something goes wrong with the request
     return response.text
 
+def search_knowledge_base(query):
+    relevant_chunks = search(query,3)
+    final_text = ""
+    for chunk in relevant_chunks:
+        src = chunk["source"] + "\n"
+        final_text += src
+        final_text += chunk["text"]
+        final_text += "\n\n"
+    return final_text
+
 TOOLS = [
     {
         "type" : "function",
@@ -65,9 +77,27 @@ TOOLS = [
                 "required" : ["city"]
             }
         }
-    }
+    },
+    {
+            "type" : "function",
+            "function" : {
+                "name" : "search_knowledge_base",
+                "description" : "Takes user query and returns the most relevant context regarding the organisation Zorvex Technologies",
+                "parameters" : {
+                    "type" : "object",
+                    "properties" : {
+                        "query" : {
+                            "type" : "string",
+                            "description" : "The user asked query regarding any organisation information from Zorvex Technologies"
+                        }
+                    },
+                    "required" : ["query"]
+                }
+            }
+        }
 ]
 FUNCTION_NAME_TO_FUNCTION_MAP = {
     "get_current_time" : get_current_time,
-    "get_city_weather" : get_city_weather
+    "get_city_weather" : get_city_weather,
+    "search_knowledge_base" : search_knowledge_base
 }
