@@ -6,7 +6,7 @@ from datetime import datetime
 import requests
 
 
-from chunk_search import search
+from chroma_store import search
 
 from utilities.utils import log
 load_dotenv()
@@ -40,12 +40,11 @@ def get_city_weather(city):
     return response.text
 
 def search_knowledge_base(query):
-    relevant_chunks = search(query,3)
+    results = search(query,3)["documents"][0]
     final_text = ""
-    for chunk in relevant_chunks:
-        src = chunk["source"] + "\n"
-        final_text += src
-        final_text += chunk["text"]
+    for rec  in results:
+        text = rec
+        final_text += text
         final_text += "\n\n"
     return final_text
 

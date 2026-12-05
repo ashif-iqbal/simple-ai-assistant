@@ -7,6 +7,12 @@ from dotenv import load_dotenv
 from types import SimpleNamespace
 
 from utilities.utils import log
+from chroma_store import (
+    get_embedding,
+    populate_chroma_data,
+    search,
+    upsert_chroma_data,
+)
 from tools import TOOLS,run_tool
 
 load_dotenv()
@@ -102,13 +108,6 @@ def load_documents(folder = KB_FOLDER):
     return documents
 
 
-def get_embedding(text):
-    response = client.embeddings.create(
-        model="nomic-embed-text",
-        input=text
-    )
-    return response.data[0].embedding    
-
 def cosine_similarity(A, B):
     dot_prod = numpy.dot(A, B)
     norm_a = numpy.linalg.norm(A)
@@ -194,26 +193,9 @@ def load_or_create_chunks():
     return chunks
 
 
-def search(user_query, top_k = 3):
-
-    results = []
-    A = get_embedding(user_query)
-    for chunk in chunks:
-        B = chunk["vector"]
-        val = cosine_similarity(A,B)
-        results.append(
-            {
-                "score" : float(val),
-                "source": chunk["source"],
-                "chunk_id" : chunk["chunk_id"],
-                "text": chunk["text"],
-                "size": len(chunk["text"])
-            }
-        )
-    results.sort(key = lambda rec : rec["score"], reverse=True)
-    return results[:top_k]
-
 chunks = load_or_create_chunks()
+populate_chroma_data(chunks)
+upsert_chroma_data()
 messages = []
 
 messages.append(
