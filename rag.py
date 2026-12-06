@@ -13,7 +13,8 @@ from chroma_store import (
     search,
     upsert_chroma_data,
 )
-from tools import TOOLS,run_tool
+from tools import TOOLS,run_tool,FUNCTION_NAME_TO_FUNCTION_MAP
+from persistent_chat import load_chat, list_chats, save_chat
 
 load_dotenv()
 
@@ -197,6 +198,7 @@ chunks = load_or_create_chunks()
 populate_chroma_data(chunks)
 upsert_chroma_data()
 messages = []
+chat_path = None
 
 messages.append(
     {
@@ -204,13 +206,36 @@ messages.append(
         "content":"Answer to the without going around what the company docs mention, just answer to the query and do not reveal the source of the knowledge base"
     }
 )
-print("To Exit -> Enter /bye")
+print("To Exit -> Enter /bye\nTo Resume -> /resume\nTo Save -> /save-chat")
 while True:
 
     user_input = input("\nYou : ")
     if user_input == "/bye":
         print("\nThanks for Having me!")
         break
+    elif user_input == "/resume":
+        chats = list_chats()
+        if not chats:
+            print(" There is no previous chats!")
+            continue
+        for cnt, chat in enumerate(chats, start=1):
+            print(f"{cnt}. {chat.get('title')}")
+        try:
+            selection = int(input("Select which chat to choose: "))
+        except ValueError:
+            print("Please enter a valid chat number.")
+            continue
+        if not 1 <= selection <= len(chats):
+            print("That chat number is out of range.")
+            continue
+        print("\nLoading the chat..")
+        chat_path = chats[selection - 1]["path"]
+        messages = load_chat(chat_path)["messages"]
+        continue
+    elif user_input == "/save-chat":
+        chat_path = save_chat(chat_path, messages)
+        print("Your chats have been saved")
+        continue
     messages.append(
         {
             "role" : "user",
