@@ -4,9 +4,9 @@ from fastmcp import Client
 
 #SERVER_FILE = "mcp_servers/weatherServer.py" #"mcp_servers/utilityServer.py"
 
-SERVER_FILE = "mcp_servers/weatherServer.py"
+SERVER_FILE = "mcp_servers/knowledgeBase/knowledgeBaseServer.py"
 
-SAMPLE_INPUTS = {"get_city_weather": {"city": "Delhi"}}
+SAMPLE_INPUTS = {"search_knowledge_base": {"query": "How can a employee earn leaves?"}}
 
 
 def result_to_text(result):
